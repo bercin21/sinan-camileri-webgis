@@ -63,3 +63,9 @@ select{width:100%;padding:7px;font-size:13px;border:1px solid var(--cizgi);borde
 .gs-uyari{font-size:11px;color:#8a6d1a}
 @media (max-width:820px){main{flex-direction:column}#yan{width:100%;flex:0 0 45%;border-right:0;border-bottom:1px solid var(--cizgi)}#ust h1{font-size:13px}}
 .gri-altlik{filter:grayscale(1) contrast(.9)}
+.secimler{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:12.5px}
+.secimler label,.kutu{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px}
+.kutu{margin:4px 0 8px}
+.ana-dugme{width:100%;background:var(--vurgu);color:#fff;border:0;border-radius:5px;padding:9px;font-size:13.5px;font-weight:700;cursor:pointer;margin-bottom:10px}
+.ana-dugme:hover{filter:brightness(1.08)}
+.no.p{background:#c8102e;width:20px;height:20px;line-height:16px;font-size:10.5px}

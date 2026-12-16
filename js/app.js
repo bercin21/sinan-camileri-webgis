@@ -166,6 +166,7 @@
     if (map.hasLayer(camiler)) h += '<div><i class="c" style="background:#13294b"></i>Cami (Tablo 1 sırası)</div>';
     if (map.hasLayer(izoE) || map.hasLayer(izoD)) h += '<b>İzokron (' + (map.hasLayer(izoE) ? 'eğimli' : 'eğimsiz') + ')</b>' + [5, 10, 15].map(function (s) { return '<div><i style="background:' + IZR[s] + ';opacity:.6"></i>' + {5: '≤ 5 dk', 10: '5–10 dk', 15: '10–15 dk'}[s] + '</div>'; }).join('');
     if (map.hasLayer(agGrup) || map.hasLayer(egim)) h += '<b>Eğim</b>' + [1, 2, 3, 4, 5].map(function (s) { return '<div><i class="l" style="background:' + SINIF[s][0] + '"></i>' + SINIF[s][1] + '</div>'; }).join('') + (map.hasLayer(agGrup) ? '<div><i class="l" style="background:#3b0f70"></i>merdiven</div>' : '');
+    if (typeof planKatman !== 'undefined' && map.hasLayer(planKatman)) h += '<div><i class="l" style="background:#c8102e"></i>Planlanan rota</div>';
     Object.keys(rotaKatman).forEach(function (k) { if (map.hasLayer(rotaKatman[k])) h += '<div><i class="l" style="background:' + ROTA_RENK[k] + '"></i>' + { rota_egimli_acik: 'Rota eğimli, açık', rota_egimli_kapali: 'Rota eğimli, kapalı', rota_duz_acik: 'Rota eğimsiz, açık', rota_duz_kapali: 'Rota eğimsiz, kapalı' }[k] + '</div>'; });
     if (map.hasLayer(dogrulama)) h += '<b>Doğrulama rotası</b><div><i class="l" style="background:#c8102e"></i>uyumlu</div><div><i class="l" style="background:#9e9e9e"></i>uyumsuz</div>';
     if (map.hasLayer(duraklar)) h += '<b>Durak türü</b>' + Object.keys(turlar).map(function (t) { return '<div><i class="c" style="background:' + turlar[t] + '"></i>' + t + '</div>'; }).join('');
@@ -182,7 +183,7 @@
       document.querySelectorAll('#sekmeler button').forEach(function (x) { x.classList.toggle('aktif', x === b); });
       document.querySelectorAll('.sekme').forEach(function (s) { s.classList.toggle('aktif', s.id === 's-' + b.dataset.s); });
       if (b.dataset.s === 'dogruluk' && !map.hasLayer(dogrulama)) { dogrulama.addTo(map); lejantGuncelle(); }
-      if (b.dataset.s === 'rota') { rotaGoster(aktifRota); }
+      if (b.dataset.s === 'rota' && !map.hasLayer(planKatman)) { rotaGoster(aktifRota); }
     };
   });
 
@@ -238,7 +239,69 @@
     lejantGuncelle();
     map.fitBounds(L.geoJSON(V.rotalar[k]).getBounds(), { padding: [20, 20] });
   }
-  document.querySelectorAll('#rotaSec button').forEach(function (b) { b.onclick = function () { rotaGoster(b.dataset.r); }; });
+  document.querySelectorAll('#rotaSec button').forEach(function (b) { b.onclick = function () { if (map.hasLayer(planKatman)) map.removeLayer(planKatman); rotaGoster(b.dataset.r); }; });
+
+  // ---------------- Kendi rotanı planla (2. grubun ağında 56 yönlü cami–cami güzergâhı; en kısa sıra tam taramayla)
+  var CY = window.CAMI_YOL, planKatman = L.layerGroup(), planSen = 'egimli';
+  var planBas = $('#planBas'), planKutu = $('#planCamiler');
+  CY.ad.forEach(function (ad, i) {
+    var o = document.createElement('option'); o.value = i; o.textContent = (i + 1) + '. ' + ad; planBas.appendChild(o);
+    var l = document.createElement('label'); l.innerHTML = '<input type="checkbox" value="' + i + '" checked> ' + (i + 1) + '. ' + ad; planKutu.appendChild(l);
+  });
+  planBas.onchange = function () { var c = planKutu.querySelector('input[value="' + planBas.value + '"]'); c.checked = true; };
+  document.querySelectorAll('#planSen button').forEach(function (b) {
+    b.onclick = function () { planSen = b.dataset.p; document.querySelectorAll('#planSen button').forEach(function (x) { x.classList.toggle('aktif', x === b); }); };
+  });
+  function siralar(dizi) {
+    if (dizi.length <= 1) return [dizi.slice()];
+    var out = [];
+    dizi.forEach(function (x, i) { siralar(dizi.slice(0, i).concat(dizi.slice(i + 1))).forEach(function (r) { out.push([x].concat(r)); }); });
+    return out;
+  }
+  function sure(sira, M, don) {
+    var t = 0; for (var i = 0; i < sira.length - 1; i++) t += M[sira[i]][sira[i + 1]];
+    if (don && sira.length > 1) t += M[sira[sira.length - 1]][sira[0]];
+    return t;
+  }
+  function coz(yol) {
+    var a = yol.g, x = 0, y = 0, p = [];
+    for (var i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; p.push([x / 1e5, y / 1e5]); }
+    return p;
+  }
+  $('#planHesapla').onclick = function () {
+    var bas = +planBas.value;
+    var secili = Array.prototype.map.call(planKutu.querySelectorAll('input:checked'), function (c) { return +c.value; }).filter(function (i) { return i !== bas; });
+    var don = $('#planDon').checked;
+    if (!secili.length) { $('#planSonuc').classList.remove('gizli'); $('#planKpi').innerHTML = ''; $('#planTablo tbody').innerHTML = ''; $('#planNot').textContent = 'Başlangıç dışında en az bir cami seçin.'; return; }
+    var M = CY[planSen + '_matris'], Mo = CY[(planSen === 'egimli' ? 'duz' : 'egimli') + '_matris'];
+    var en = null, enT = Infinity;
+    siralar(secili).forEach(function (r) { var s_ = [bas].concat(r), t = sure(s_, M, don); if (t < enT) { enT = t; en = s_; } });
+    var tam = don ? en.concat([bas]) : en;
+    // haritaya çiz
+    planKatman.clearLayers();
+    Object.keys(rotaKatman).forEach(function (x) { if (map.hasLayer(rotaKatman[x])) map.removeLayer(rotaKatman[x]); });
+    var t = $('#planTablo tbody'); t.innerHTML = ''; var kum = 0, uz = 0, sinir = [];
+    for (var i = 0; i < tam.length - 1; i++) {
+      var yol = CY[planSen][tam[i] + '-' + tam[i + 1]], pts = coz(yol); kum += yol.t; uz += yol.m; sinir = sinir.concat(pts);
+      var ln = L.polyline(pts, { color: '#c8102e', weight: 5, opacity: 0.9 }).bindTooltip((i + 1) + '. bacak: ' + CY.ad[tam[i]] + ' → ' + CY.ad[tam[i + 1]] + ' · ' + fmt(yol.t, 1) + ' dk').addTo(planKatman);
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + (i + 1) + '</td><td>' + CY.ad[tam[i]] + ' → ' + CY.ad[tam[i + 1]] + '</td><td class="s">' + fmt(yol.t, 2) + '</td><td class="s">' + fmt(kum, 1) + '</td><td class="s">' + fmt(yol.m, 0) + '</td>';
+      (function (p_) { tr.onclick = function () { map.fitBounds(L.latLngBounds(p_), { maxZoom: 17, padding: [30, 30] }); }; })(pts);
+      t.appendChild(tr);
+    }
+    en.forEach(function (c, k) {
+      var ll = camiKatman[c + 1].getLatLng();
+      L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="no p">' + (k + 1) + '</div>', iconSize: [20, 20], iconAnchor: [-6, 24] }), zIndexOffset: 2000 })
+        .bindTooltip((k + 1) + '. durak: ' + CY.ad[c]).addTo(planKatman);
+    });
+    planKatman.addTo(map); map.fitBounds(L.latLngBounds(sinir), { padding: [30, 30] });
+    var ot = sure(en, Mo, don);
+    $('#planSonuc').classList.remove('gizli');
+    $('#planKpi').innerHTML = '<div><b>' + fmt(enT, 1) + '</b><span>toplam yürüme (dk)</span></div><div><b>' + fmt(uz / 1000, 2) + '</b><span>toplam uzunluk (km)</span></div><div><b>' + en.length + '</b><span>cami</span></div>';
+    $('#planNot').innerHTML = 'Sıra: ' + tam.map(function (c) { return CY.ad[c]; }).join(' → ') + '. Aynı sıra ' + (planSen === 'egimli' ? 'eğimsiz' : 'eğimli') + ' ağda ' + fmt(ot, 1) + ' dk sürer. ' +
+      'En kısa sıra, seçilen camilerin bütün sıralamaları denenerek bulunur. Süreler 2. grubun ağında, 3. grubun yöntemiyle (cami noktaları ağa 5,04 km/sa ile bağlanır); duraktan camiye ilk yürüyüş dahil değildir.';
+    lejantGuncelle();
+  };
 
   // ---------------- Matris sekmesi
   function matris(k) {

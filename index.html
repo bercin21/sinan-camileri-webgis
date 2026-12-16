@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mimar Sinan Camileri – Eğim Duyarlı Erişilebilirlik WebGIS</title>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=3">
+<link rel="stylesheet" href="css/app.css?v=4">
 </head>
 <body>
 <header id="ust">
@@ -39,6 +39,23 @@
     </section>
 
     <section id="s-rota" class="sekme">
+      <h3 style="margin-top:2px">Kendi ziyaret rotanı planla</h3>
+      <label class="etiket" for="planBas">Başlangıç camisi</label>
+      <select id="planBas"></select>
+      <label class="etiket" style="margin-top:8px">Gezilecek camiler</label>
+      <div id="planCamiler" class="secimler"></div>
+      <div class="dugmeler" id="planSen" style="margin-top:8px">
+        <button data-p="egimli" class="aktif">Eğimli ağ</button>
+        <button data-p="duz">Eğimsiz ağ</button>
+      </div>
+      <label class="kutu"><input type="checkbox" id="planDon"> Başlangıç camisine geri dön</label>
+      <button id="planHesapla" class="ana-dugme">En kısa rotayı hesapla</button>
+      <div id="planSonuc" class="gizli">
+        <div class="kpi" id="planKpi"></div>
+        <table class="t" id="planTablo"><thead><tr><th>#</th><th>Bacak</th><th>Süre (dk)</th><th>Kümülatif</th><th>m</th></tr></thead><tbody></tbody></table>
+        <p class="not" id="planNot"></p>
+      </div>
+      <h3>3. grubun önerdiği rotalar</h3>
       <div class="dugmeler" id="rotaSec">
         <button data-r="rota_egimli_acik" class="aktif">Eğimli · açık uçlu</button>
         <button data-r="rota_egimli_kapali">Eğimli · kapalı tur</button>
@@ -99,10 +116,11 @@
   <div id="harita"></div>
 </main>
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="js/config.js?v=3"></script>
+<script src="js/config.js?v=4"></script>
 <script src="data/veri.js"></script>
 <script src="data/ag.js"></script>
 <script src="data/egim_sinir.js"></script>
-<script src="js/app.js?v=3"></script>
+<script src="data/cami_yollari.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>
