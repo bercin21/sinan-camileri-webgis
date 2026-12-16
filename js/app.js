@@ -10,7 +10,7 @@
   var map = L.map('harita', { zoomControl: true, preferCanvas: true }).setView([41.0135, 28.948], 14);
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
   var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap katkıcıları (ODbL)' });
-  var pos = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap katkıcıları © CARTO' });
+  var pos = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, opacity: 0.55, className: 'gri-altlik', attribution: '© OpenStreetMap katkıcıları (ODbL)' });
   var bos = L.layerGroup();
   var altlikHata = 0;
   [osm, pos].forEach(function (t) {
@@ -155,7 +155,7 @@
     'Doğrulama rotaları, 24 (4. grup)': dogrulama,
     'Mimar Sinan camileri (1.–3. grup)': camiler
   };
-  var kontrol = L.control.layers({ 'Açık gri altlık (CARTO)': pos, 'OpenStreetMap': osm, 'Altlık yok': bos }, ust, { collapsed: true }).addTo(map);
+  var kontrol = L.control.layers({ 'Soluk altlık (OpenStreetMap)': pos, 'OpenStreetMap': osm, 'Altlık yok': bos }, ust, { collapsed: true }).addTo(map);
 
   // ---------------- lejant
   var lej = L.control({ position: 'bottomright' });
