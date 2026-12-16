@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mimar Sinan Camileri – Eğim Duyarlı Erişilebilirlik WebGIS</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="ust">
+  <div class="logo">İTÜ</div>
+  <div class="baslik">
+    <h1>Tarihi Yarımada'daki Seçili Mimar Sinan Camilerinin Eğim Duyarlı Yürüme ve Toplu Taşıma Erişilebilirliği</h1>
+    <small>CBS Projesi · 2. Jüri · WebGIS prototipi (GeoServer + Leaflet) · 1.–4. grup çıktıları</small>
+  </div>
+  <div id="mod" class="mod">Bağlantı denetleniyor…</div>
+</header>
+<main>
+  <aside id="yan">
+    <nav id="sekmeler">
+      <button data-s="cami" class="aktif">Camiler</button>
+      <button data-s="rota">Rota</button>
+      <button data-s="matris">Süre matrisi</button>
+      <button data-s="dogruluk">Doğruluk</button>
+      <button data-s="hakkinda">Kaynaklar</button>
+    </nav>
+
+    <section id="s-cami" class="sekme aktif">
+      <label class="etiket" for="camiSec">Cami seçin</label>
+      <select id="camiSec"><option value="">— Sekiz camiden birini seçin —</option></select>
+      <div id="camiKart" class="kart gizli"></div>
+      <h3>Erişilebilirlik skoru ve eğim kaybı <span class="kaynak">3. grup</span></h3>
+      <table class="t" id="skorTablo">
+        <thead><tr><th>Cami</th><th title="En yakın duraktan eğimli süre (2. grup)">En yakın durak (dk)</th><th>Skor eğimli</th><th>Skor eğimsiz</th><th>Kayıp</th><th>Sıra</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="not">Skor<sub>i</sub> = 100·A<sub>i</sub>/max(A<sub>eğimsiz</sub>), A<sub>i</sub> = Σ exp(−β·t<sub>ji</sub>), t ≤ 15 dk, β = ln2/5 dk. Sıra: eğimli → eğimsiz. Satıra tıklayın.</p>
+    </section>
+
+    <section id="s-rota" class="sekme">
+      <div class="dugmeler" id="rotaSec">
+        <button data-r="rota_egimli_acik" class="aktif">Eğimli · açık uçlu</button>
+        <button data-r="rota_egimli_kapali">Eğimli · kapalı tur</button>
+        <button data-r="rota_duz_acik">Eğimsiz · açık uçlu</button>
+      </div>
+      <div class="kpi" id="rotaKpi"></div>
+      <table class="t" id="rotaTablo">
+        <thead><tr><th>#</th><th>Bacak</th><th>Süre (dk)</th><th>Kümülatif</th><th>m</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="not" id="rotaNot"></p>
+    </section>
+
+    <section id="s-matris" class="sekme">
+      <div class="dugmeler" id="matrisSec">
+        <button data-m="egimli" class="aktif">Eğimli</button>
+        <button data-m="duz">Eğimsiz</button>
+      </div>
+      <div class="matris-kap"><table class="t matris" id="matris"></table></div>
+      <p class="not">Satır: nereden, sütun: nereye (dk). Yönlü ağda gidiş ve dönüş farklıdır (yokuş). Kaynak: 3. grup, sure_matrisi_8x8_*.csv.</p>
+    </section>
+
+    <section id="s-dogruluk" class="sekme">
+      <div class="kpi" id="dogKpi"></div>
+      <p class="not">Model: 2. grubun nihai yönlü ağı (16 Ara), Dijkstra. Referans: Google Haritalar yaya modu (tahmin; saha ölçümü değildir). Uyumsuz: Google mesafesi model güzergâhından %30'dan fazla farklı.</p>
+      <h3>24 doğrulama rotası <span class="kaynak">4. grup</span></h3>
+      <table class="t" id="dogTablo">
+        <thead><tr><th>Rota</th><th>Durak → cami</th><th>Google</th><th>Eğimli</th><th>Eğimsiz</th><th>Saha</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <h3>3. grup rota bacakları – Google <span class="kaynak">16 Ara</span></h3>
+      <table class="t" id="bacakTablo">
+        <thead><tr><th>#</th><th>Bacak</th><th>3. grup</th><th>Google</th><th>Fark</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="not">Saha sütunu fiziksel yürüyüş yapıldığında doldurulur; şu an "bekleniyor".</p>
+    </section>
+
+    <section id="s-hakkinda" class="sekme">
+      <h3>Katmanlar ve üreten grup</h3>
+      <ul class="liste">
+        <li><b>Fatih sınırı, 493 durak, yönlü eğimli ağ, eğim haritası, 5/10/15 dk izokronlar</b> — 2. grup (grup2_sonuclar.gpkg, ara_duraklar.gpkg, egim_yuzde_fatih.tif; 16 Aralık sürümü).</li>
+        <li><b>Cami skorları, 8×8 süre matrisi, ziyaret rotaları</b> — 3. grup (grup3_sonuclar.gpkg; 16 Aralık sürümü).</li>
+        <li><b>Cami öznitelikleri (yapım yılı, bani, kot), veri tabanı ve GeoServer PostGIS deposu</b> — 1. grup (sinan şeması).</li>
+        <li><b>Doğrulama rotaları, Google karşılaştırması, WebGIS</b> — 4. grup.</li>
+      </ul>
+      <h3>Yöntem</h3>
+      <p class="not">Tobler (1993): V = 6·e<sup>−3,5·|S+0,05|</sup> km/sa; S yönlü eğim (±%30 ile sınırlı). Eğimsiz ağ: 5,04 km/sa (S = 0). En kısa süre: Dijkstra. Rota: 8 caminin tüm sıraları (8! = 40.320) denenerek en kısa açık uçlu ve kapalı tur.</p>
+      <h3>Veri kaynakları ve lisanslar</h3>
+      <p class="not">Yol ağı, duraklar, camiler, ilçe sınırı: © OpenStreetMap katkıcıları, ODbL 1.0.<br>
+      Yükseklik: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 ve © Airbus Defence and Space GmbH 2014–2018, ESA Copernicus programı.<br>
+      Referans süreler: Google Haritalar yaya yol tarifi (4 ve 16 Aralık 2026). Google içeriği haritada katman olarak gösterilmez, yalnız süre değeri olarak tablodadır.<br>
+      Koordinat sistemi: veriler EPSG:5254 (TUREF/TM30) üretildi, web için EPSG:4326'ya dönüştürüldü; görüntüleme EPSG:3857.</p>
+      <h3>Bilinen kısıtlar</h3>
+      <p class="not">DEM bir yüzey modelidir (bina etkisi); OSM ağında kaldırım, basamak yüksekliği ve tekerlekli sandalye bilgisi yoktur; sefer sıklığı ve bekleme süresi modelde yoktur; saha yürüyüşü henüz yapılmamıştır.</p>
+    </section>
+  </aside>
+  <div id="harita"></div>
+</main>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="data/veri.js"></script>
+<script src="data/ag.js"></script>
+<script src="data/egim_sinir.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
